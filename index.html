@@ -1,0 +1,632 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>生産者行動ツール</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23216b45'/%3E%3Cpath d='M18 40c13-2 20-10 25-24 5 15-1 31-18 34-4 1-7-2-7-10Z' fill='%23fffdf8'/%3E%3Cpath d='M24 45c6-9 12-14 20-20' stroke='%23b1842f' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #17201a;
+      --muted: #5a665f;
+      --paper: #f7f3ea;
+      --panel: #fffdf8;
+      --line: #d9d0bf;
+      --field: #fbfaf6;
+      --green: #216b45;
+      --green-2: #13452c;
+      --gold: #b1842f;
+      --red: #a8432e;
+      --shadow: 0 18px 48px rgba(40, 31, 19, .12);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Yu Mincho", "Hiragino Mincho ProN", "Noto Serif JP", serif;
+      color: var(--ink);
+      background:
+        linear-gradient(90deg, rgba(23, 32, 26, .045) 1px, transparent 1px),
+        linear-gradient(180deg, rgba(23, 32, 26, .035) 1px, transparent 1px),
+        radial-gradient(circle at 12% 4%, rgba(177, 132, 47, .16), transparent 34rem),
+        var(--paper);
+      background-size: 34px 34px, 34px 34px, auto, auto;
+      min-height: 100vh;
+    }
+
+    button,
+    input,
+    select,
+    textarea {
+      font: inherit;
+    }
+
+    .shell {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 28px 18px 42px;
+    }
+
+    header {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 18px;
+      align-items: end;
+      border-bottom: 2px solid var(--ink);
+      padding-bottom: 18px;
+      margin-bottom: 20px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(2rem, 5vw, 4.6rem);
+      line-height: .95;
+      letter-spacing: 0;
+      font-weight: 800;
+    }
+
+    .subhead {
+      margin: 12px 0 0;
+      max-width: 720px;
+      color: var(--muted);
+      line-height: 1.8;
+      font-family: "Hiragino Sans", "Noto Sans JP", sans-serif;
+      font-size: .98rem;
+    }
+
+    .stamp {
+      width: 118px;
+      height: 118px;
+      border: 4px double var(--red);
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      color: var(--red);
+      font-weight: 800;
+      transform: rotate(-9deg);
+      text-align: center;
+      line-height: 1.25;
+      background: rgba(255, 253, 248, .72);
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .status {
+      font-family: "Hiragino Sans", "Noto Sans JP", sans-serif;
+      color: var(--muted);
+      font-size: .9rem;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(320px, .95fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    section {
+      background: rgba(255, 253, 248, .9);
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow);
+      padding: 18px;
+    }
+
+    h2 {
+      margin: 0 0 14px;
+      font-size: 1.1rem;
+      font-family: "Hiragino Sans", "Noto Sans JP", sans-serif;
+      letter-spacing: 0;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    h2::before {
+      content: "";
+      width: 10px;
+      height: 26px;
+      background: var(--green);
+      display: inline-block;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    label {
+      display: grid;
+      gap: 6px;
+      font-family: "Hiragino Sans", "Noto Sans JP", sans-serif;
+      color: var(--muted);
+      font-size: .88rem;
+      line-height: 1.5;
+    }
+
+    .wide {
+      grid-column: 1 / -1;
+    }
+
+    input,
+    select,
+    textarea {
+      width: 100%;
+      border: 1px solid var(--line);
+      background: var(--field);
+      color: var(--ink);
+      padding: 10px 11px;
+      border-radius: 4px;
+      outline: none;
+      min-height: 44px;
+    }
+
+    textarea {
+      min-height: 104px;
+      resize: vertical;
+      line-height: 1.65;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      border-color: var(--green);
+      box-shadow: 0 0 0 3px rgba(33, 107, 69, .13);
+    }
+
+    .btn {
+      border: 1px solid var(--green-2);
+      color: #fff;
+      background: var(--green);
+      min-height: 42px;
+      padding: 9px 14px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-family: "Hiragino Sans", "Noto Sans JP", sans-serif;
+      font-weight: 700;
+    }
+
+    .btn:hover {
+      background: var(--green-2);
+    }
+
+    .btn.secondary {
+      background: transparent;
+      color: var(--green-2);
+      border-color: var(--line);
+    }
+
+    .btn.secondary:hover {
+      background: rgba(33, 107, 69, .08);
+    }
+
+    .btn.danger {
+      color: var(--red);
+      background: transparent;
+      border-color: rgba(168, 67, 46, .35);
+    }
+
+    .btn.danger:hover {
+      background: rgba(168, 67, 46, .08);
+    }
+
+    .segment {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      margin: 8px 0 14px;
+    }
+
+    .segment button {
+      min-height: 46px;
+      border: 1px solid var(--line);
+      background: var(--field);
+      color: var(--muted);
+      border-radius: 4px;
+      cursor: pointer;
+      font-family: "Hiragino Sans", "Noto Sans JP", sans-serif;
+      font-weight: 700;
+    }
+
+    .segment button.active {
+      background: var(--ink);
+      color: #fff;
+      border-color: var(--ink);
+    }
+
+    .checklist {
+      display: grid;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .check {
+      display: grid;
+      grid-template-columns: 22px 1fr;
+      gap: 10px;
+      align-items: start;
+      padding: 10px;
+      border: 1px solid var(--line);
+      background: rgba(247, 243, 234, .58);
+      border-radius: 4px;
+      color: var(--ink);
+    }
+
+    .check input {
+      min-height: 0;
+      margin-top: 3px;
+      accent-color: var(--green);
+    }
+
+    .preview {
+      min-height: 520px;
+      background:
+        linear-gradient(rgba(255, 253, 248, .96), rgba(255, 253, 248, .96)),
+        repeating-linear-gradient(0deg, transparent, transparent 31px, rgba(23, 32, 26, .13) 32px);
+      border: 1px solid var(--ink);
+      padding: 22px;
+    }
+
+    .preview h3 {
+      margin: 0 0 14px;
+      font-size: 1.4rem;
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 10px;
+    }
+
+    .report-block {
+      margin: 14px 0;
+    }
+
+    .report-block strong {
+      display: block;
+      font-family: "Hiragino Sans", "Noto Sans JP", sans-serif;
+      font-size: .82rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .report-block p {
+      margin: 0;
+      white-space: pre-wrap;
+      line-height: 1.8;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      min-height: 30px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(177, 132, 47, .18);
+      color: #60430d;
+      font-family: "Hiragino Sans", "Noto Sans JP", sans-serif;
+      font-size: .82rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .source-note {
+      margin-top: 18px;
+      padding: 12px;
+      border-left: 4px solid var(--gold);
+      background: rgba(177, 132, 47, .11);
+      font-family: "Hiragino Sans", "Noto Sans JP", sans-serif;
+      color: var(--muted);
+      line-height: 1.7;
+      font-size: .9rem;
+    }
+
+    @media (max-width: 900px) {
+      header,
+      .grid {
+        grid-template-columns: 1fr;
+      }
+
+      .stamp {
+        width: 92px;
+        height: 92px;
+        justify-self: start;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .shell {
+        padding: 18px 12px 30px;
+      }
+
+      .form-grid,
+      .segment {
+        grid-template-columns: 1fr;
+      }
+
+      section {
+        padding: 14px;
+      }
+    }
+
+    @media print {
+      body {
+        background: #fff;
+      }
+
+      header,
+      .toolbar,
+      .editor {
+        display: none;
+      }
+
+      .shell {
+        max-width: none;
+        padding: 0;
+      }
+
+      .grid {
+        display: block;
+      }
+
+      section,
+      .preview {
+        border: none;
+        box-shadow: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <div>
+        <h1>生産者行動<br>ツール</h1>
+        <p class="subhead">観察した状況から、仮説、次の一手、確認項目までを一枚に整理します。入力内容はこのブラウザに自動保存されます。</p>
+      </div>
+      <div class="stamp">行動<br>記録</div>
+    </header>
+
+    <div class="toolbar">
+      <div class="actions">
+        <button class="btn" id="copyBtn" type="button">結果をコピー</button>
+        <button class="btn secondary" id="printBtn" type="button">印刷 / PDF</button>
+        <button class="btn danger" id="clearBtn" type="button">入力を消去</button>
+      </div>
+      <div class="status" id="saveStatus">未保存</div>
+    </div>
+
+    <div class="grid">
+      <section class="editor">
+        <h2>入力</h2>
+        <div class="form-grid">
+          <label>生産者名
+            <input id="producer" autocomplete="off" placeholder="例: 山田農園">
+          </label>
+          <label>記録日
+            <input id="date" type="date">
+          </label>
+          <label>作目 / 品目
+            <input id="crop" autocomplete="off" placeholder="例: トマト">
+          </label>
+          <label>場面
+            <select id="scene">
+              <option>面談前</option>
+              <option>面談中</option>
+              <option>現地確認</option>
+              <option>提案後フォロー</option>
+              <option>その他</option>
+            </select>
+          </label>
+          <label class="wide">観察した行動・発言
+            <textarea id="observation" placeholder="事実ベースで記入"></textarea>
+          </label>
+          <label class="wide">背景・制約
+            <textarea id="context" placeholder="人員、資金、時期、設備、過去の経緯など"></textarea>
+          </label>
+        </div>
+
+        <h2 style="margin-top:18px;">行動段階</h2>
+        <div class="segment" id="stageBtns">
+          <button type="button" data-stage="認知">認知</button>
+          <button type="button" data-stage="関心">関心</button>
+          <button type="button" data-stage="検討">検討</button>
+          <button type="button" data-stage="実行">実行</button>
+        </div>
+
+        <div class="form-grid">
+          <label class="wide">仮説
+            <textarea id="hypothesis" placeholder="なぜその行動が起きているか"></textarea>
+          </label>
+          <label class="wide">次の一手
+            <textarea id="nextAction" placeholder="誰が、いつまでに、何をするか"></textarea>
+          </label>
+        </div>
+
+        <h2 style="margin-top:18px;">確認項目</h2>
+        <div class="checklist" id="checks">
+          <label class="check"><input type="checkbox" value="事実と解釈を分けて記録した"><span>事実と解釈を分けて記録した</span></label>
+          <label class="check"><input type="checkbox" value="生産者の制約条件を確認した"><span>生産者の制約条件を確認した</span></label>
+          <label class="check"><input type="checkbox" value="次回確認する問いを決めた"><span>次回確認する問いを決めた</span></label>
+          <label class="check"><input type="checkbox" value="実行日と担当者を明確にした"><span>実行日と担当者を明確にした</span></label>
+        </div>
+      </section>
+
+      <section>
+        <h2>出力</h2>
+        <article class="preview" id="preview" aria-live="polite"></article>
+        <div class="source-note">注: 添付テキスト本体がこの環境では取得できなかったため、現在は汎用版として作成しています。元のテキスト内容を貼り付ければ、設問や判定ロジックに合わせて調整できます。</div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const storageKey = "producer-action-tool-v1";
+    const fields = ["producer", "date", "crop", "scene", "observation", "context", "hypothesis", "nextAction"];
+    let currentStage = "認知";
+
+    const $ = (id) => document.getElementById(id);
+
+    function today() {
+      return new Date().toISOString().slice(0, 10);
+    }
+
+    function value(id) {
+      return $(id).value.trim() || "未入力";
+    }
+
+    function checkedItems() {
+      return Array.from(document.querySelectorAll("#checks input:checked")).map((item) => item.value);
+    }
+
+    function render() {
+      document.querySelectorAll("#stageBtns button").forEach((button) => {
+        button.classList.toggle("active", button.dataset.stage === currentStage);
+      });
+
+      const checks = checkedItems();
+      const checkText = checks.length ? checks.map((item) => `・${item}`).join("\n") : "未選択";
+      const report = [
+        `生産者名: ${value("producer")}`,
+        `記録日: ${value("date")}`,
+        `作目 / 品目: ${value("crop")}`,
+        `場面: ${value("scene")}`,
+        `行動段階: ${currentStage}`,
+        "",
+        "観察した行動・発言:",
+        value("observation"),
+        "",
+        "背景・制約:",
+        value("context"),
+        "",
+        "仮説:",
+        value("hypothesis"),
+        "",
+        "次の一手:",
+        value("nextAction"),
+        "",
+        "確認項目:",
+        checkText
+      ].join("\n");
+
+      $("preview").innerHTML = `
+        <span class="badge">${currentStage}</span>
+        <h3>${escapeHtml(value("producer"))}</h3>
+        ${block("記録日", value("date"))}
+        ${block("作目 / 品目", value("crop"))}
+        ${block("場面", value("scene"))}
+        ${block("観察した行動・発言", value("observation"))}
+        ${block("背景・制約", value("context"))}
+        ${block("仮説", value("hypothesis"))}
+        ${block("次の一手", value("nextAction"))}
+        ${block("確認項目", checkText)}
+      `;
+      $("preview").dataset.report = report;
+    }
+
+    function block(title, text) {
+      return `<div class="report-block"><strong>${escapeHtml(title)}</strong><p>${escapeHtml(text)}</p></div>`;
+    }
+
+    function escapeHtml(text) {
+      return String(text)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    function save() {
+      const data = { currentStage };
+      fields.forEach((id) => data[id] = $(id).value);
+      data.checks = checkedItems();
+      localStorage.setItem(storageKey, JSON.stringify(data));
+      $("saveStatus").textContent = `保存済み ${new Date().toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" })}`;
+    }
+
+    function load() {
+      const saved = localStorage.getItem(storageKey);
+      if (!saved) {
+        $("date").value = today();
+        render();
+        save();
+        return;
+      }
+
+      try {
+        const data = JSON.parse(saved);
+        currentStage = data.currentStage || currentStage;
+        fields.forEach((id) => {
+          if (data[id] !== undefined) $(id).value = data[id];
+        });
+        document.querySelectorAll("#checks input").forEach((item) => {
+          item.checked = Array.isArray(data.checks) && data.checks.includes(item.value);
+        });
+      } catch {
+        $("date").value = today();
+      }
+      render();
+    }
+
+    fields.forEach((id) => {
+      $(id).addEventListener("input", () => {
+        render();
+        save();
+      });
+      $(id).addEventListener("change", () => {
+        render();
+        save();
+      });
+    });
+
+    document.querySelectorAll("#stageBtns button").forEach((button) => {
+      button.addEventListener("click", () => {
+        currentStage = button.dataset.stage;
+        render();
+        save();
+      });
+    });
+
+    document.querySelectorAll("#checks input").forEach((item) => {
+      item.addEventListener("change", () => {
+        render();
+        save();
+      });
+    });
+
+    $("copyBtn").addEventListener("click", async () => {
+      await navigator.clipboard.writeText($("preview").dataset.report || "");
+      $("saveStatus").textContent = "結果をコピーしました";
+    });
+
+    $("printBtn").addEventListener("click", () => window.print());
+
+    $("clearBtn").addEventListener("click", () => {
+      if (!confirm("入力内容を消去しますか？")) return;
+      localStorage.removeItem(storageKey);
+      fields.forEach((id) => $(id).value = "");
+      $("date").value = today();
+      currentStage = "認知";
+      document.querySelectorAll("#checks input").forEach((item) => item.checked = false);
+      render();
+      save();
+    });
+
+    load();
+  </script>
+</body>
+</html>
